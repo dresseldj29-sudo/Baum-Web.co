@@ -166,7 +166,7 @@ async function drawTree(){
   const sap=new THREE.Mesh(new THREE.CylinderGeometry(.72,.74,3.06,64),new THREE.MeshStandardMaterial({color:0xd9ad68,roughness:.85}));sap.name="splint";sap.castShadow=true;threeScene.add(sap);threeMeshes.splint=sap;
   const heart=new THREE.Mesh(new THREE.CylinderGeometry(.48,.5,3.04,64),new THREE.MeshStandardMaterial({color:0x985b32,roughness:.88}));heart.name="kern";heart.castShadow=true;threeScene.add(heart);threeMeshes.kern=heart;
   // Querschnitt-Scheibe oben mit sichtbaren Jahresringen
-  const disk=new THREE.Mesh(new THREE.CylinderGeometry(1.02,1.02,.08,64),new THREE.MeshStandardMaterial({color:0xc99a5c,roughness:1}));disk.position.y=1.58;disk.castShadow=true;threeScene.add(disk);
+  // Die offenen Stirnflächen der konzentrischen Holzschichten bleiben sichtbar.
   for(let i=0;i<5;i++){const ring=new THREE.Mesh(new THREE.TorusGeometry(.18+i*.15,.012,8,96),new THREE.MeshStandardMaterial({color:i%2?0x7c482b:0xe4c18b,roughness:1}));ring.rotation.x=Math.PI/2;ring.position.y=1.63;threeScene.add(ring)}
   const barkNoise=new THREE.Group();for(let i=0;i<18;i++){const ridge=new THREE.Mesh(new THREE.BoxGeometry(.035,2.7,.045),new THREE.MeshStandardMaterial({color:i%2?0x4c3021:0x805438,roughness:1}));const a=i*Math.PI*2/18;ridge.position.set(Math.cos(a)*1.045,0,Math.sin(a)*1.045);ridge.rotation.y=-a; barkNoise.add(ridge)}threeScene.add(barkNoise);
   const grid=new THREE.GridHelper(8,16,0x34523b,0x203629);grid.position.y=-1.64;threeScene.add(grid);
