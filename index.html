@@ -159,16 +159,56 @@ async function drawTree(){
   const key=new THREE.DirectionalLight(0xffe2b5,3);key.position.set(4,7,5);key.castShadow=true;threeScene.add(key);
   const fill=new THREE.DirectionalLight(0x9ac9ff,1.2);fill.position.set(-5,1,-4);threeScene.add(fill);
   const ground=new THREE.Mesh(new THREE.CircleGeometry(3.2,64),new THREE.MeshStandardMaterial({color:0x14271b,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-1.65;ground.receiveShadow=true;threeScene.add(ground);
-  const barkMat=new THREE.MeshStandardMaterial({color:0x62402a,roughness:.96});
-  const outer=new THREE.Mesh(new THREE.CylinderGeometry(1.02,1.08,3.1,64,1,true),barkMat);outer.name="rinde";outer.castShadow=true;outer.receiveShadow=true;threeScene.add(outer);threeMeshes.rinde=outer;
-  const phloem=new THREE.Mesh(new THREE.CylinderGeometry(.965,.99,3.08,64),new THREE.MeshStandardMaterial({color:0x8e5736,roughness:.9}));phloem.name="bast";phloem.castShadow=true;threeScene.add(phloem);threeMeshes.bast=phloem;
-  const cambium=new THREE.Mesh(new THREE.CylinderGeometry(.94,.965,3.09,64),new THREE.MeshStandardMaterial({color:0xe5c17a,roughness:.8}));cambium.name="kambium";threeScene.add(cambium);
-  const sap=new THREE.Mesh(new THREE.CylinderGeometry(.72,.74,3.06,64),new THREE.MeshStandardMaterial({color:0xd9ad68,roughness:.85}));sap.name="splint";sap.castShadow=true;threeScene.add(sap);threeMeshes.splint=sap;
-  const heart=new THREE.Mesh(new THREE.CylinderGeometry(.48,.5,3.04,64),new THREE.MeshStandardMaterial({color:0x985b32,roughness:.88}));heart.name="kern";heart.castShadow=true;threeScene.add(heart);threeMeshes.kern=heart;
-  // Querschnitt-Scheibe oben mit sichtbaren Jahresringen
-  // Die offenen Stirnflächen der konzentrischen Holzschichten bleiben sichtbar.
-  for(let i=0;i<5;i++){const ring=new THREE.Mesh(new THREE.TorusGeometry(.18+i*.15,.012,8,96),new THREE.MeshStandardMaterial({color:i%2?0x7c482b:0xe4c18b,roughness:1}));ring.rotation.x=Math.PI/2;ring.position.y=1.63;threeScene.add(ring)}
-  const barkNoise=new THREE.Group();for(let i=0;i<18;i++){const ridge=new THREE.Mesh(new THREE.BoxGeometry(.035,2.7,.045),new THREE.MeshStandardMaterial({color:i%2?0x4c3021:0x805438,roughness:1}));const a=i*Math.PI*2/18;ridge.position.set(Math.cos(a)*1.045,0,Math.sin(a)*1.045);ridge.rotation.y=-a; barkNoise.add(ridge)}threeScene.add(barkNoise);
+  // Prozedurale Rinden- und Stirnholztexturen: alles wird direkt im Browser erzeugt.
+  const makeBarkTexture=()=>{
+   const c=document.createElement("canvas");c.width=512;c.height=512;const g=c.getContext("2d");
+   g.fillStyle="#59402d";g.fillRect(0,0,512,512);
+   for(let i=0;i<18000;i++){const x=Math.random()*512,y=Math.random()*512,v=Math.random();g.fillStyle=v>.5?"rgba(190,139,83,.12)":"rgba(17,12,8,.18)";g.fillRect(x,y,Math.random()*3+1,Math.random()*13+2)}
+   for(let i=0;i<38;i++){const x=Math.random()*512;g.strokeStyle=i%3?"rgba(30,18,11,.42)":"rgba(205,157,99,.25)";g.lineWidth=Math.random()*5+1;g.beginPath();g.moveTo(x,0);g.bezierCurveTo(x-20,160,x+24,320,x+Math.random()*16-8,512);g.stroke()}
+   const tex=new THREE.CanvasTexture(c);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(2,2);tex.colorSpace=THREE.SRGBColorSpace;return tex;
+  };
+  const makeEndGrain=()=>{
+   const c=document.createElement("canvas");c.width=512;c.height=512;const g=c.getContext("2d"),cx=256,cy=256;
+   const grad=g.createRadialGradient(cx,cy,8,cx,cy,250);grad.addColorStop(0,"#87502f");grad.addColorStop(.5,"#bd8950");grad.addColorStop(1,"#e0bd82");g.fillStyle=grad;g.fillRect(0,0,512,512);
+   for(let r=26;r<250;r+=13+Math.random()*9){g.beginPath();g.ellipse(cx,cy,r,r*(.94+Math.random()*.08),Math.random()*.08,0,Math.PI*2);g.strokeStyle=Math.random()>.5?"rgba(89,48,26,.55)":"rgba(245,211,150,.55)";g.lineWidth=1+Math.random()*2;g.stroke()}
+   for(let i=0;i<90;i++){const ang=Math.random()*Math.PI*2,r=40+Math.random()*200;g.beginPath();g.moveTo(cx+Math.cos(ang)*r,cy+Math.sin(ang)*r);g.lineTo(cx+Math.cos(ang)*(r+8),cy+Math.sin(ang)*(r+8));g.strokeStyle="rgba(72,40,22,.22)";g.stroke()}
+   const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;return tex;
+  };
+  const barkTex=makeBarkTexture(),endTex=makeEndGrain();
+  const trunkGroup=new THREE.Group();threeScene.add(trunkGroup);
+  const makeIrregularCylinder=(radiusTop,radiusBottom,height,segments=96)=>{
+   const geo=new THREE.CylinderGeometry(radiusTop,radiusBottom,height,segments,28,true),p=geo.attributes.position;
+   for(let i=0;i<p.count;i++){const y=p.getY(i),x=p.getX(i),z=p.getZ(i),ang=Math.atan2(z,x),noise=Math.sin(ang*7+.5)*.035+Math.sin(ang*17+1.4)*.018+Math.sin(y*5+ang*3)*.012;const k=1+noise;p.setX(i,x*k);p.setZ(i,z*k)}
+   geo.computeVertexNormals();return geo;
+  };
+  const barkMat=new THREE.MeshStandardMaterial({map:barkTex,color:0xffffff,roughness:.94,bumpMap:barkTex,bumpScale:.12});
+  const outer=new THREE.Mesh(makeIrregularCylinder(0.94,1.08,3.35),barkMat);outer.name="rinde";outer.castShadow=true;outer.receiveShadow=true;trunkGroup.add(outer);threeMeshes.rinde=outer;
+  const phloem=new THREE.Mesh(new THREE.CylinderGeometry(.91,.99,3.31,96),new THREE.MeshStandardMaterial({color:0x9a6038,roughness:.9}));phloem.name="bast";trunkGroup.add(phloem);threeMeshes.bast=phloem;
+  const cambium=new THREE.Mesh(new THREE.CylinderGeometry(.885,.96,3.32,96),new THREE.MeshStandardMaterial({color:0xe6c27d,roughness:.8}));cambium.name="kambium";trunkGroup.add(cambium);
+  const sap=new THREE.Mesh(new THREE.CylinderGeometry(.68,.75,3.3,96),new THREE.MeshStandardMaterial({color:0xd9ad68,roughness:.84}));sap.name="splint";sap.castShadow=true;trunkGroup.add(sap);threeMeshes.splint=sap;
+  const heart=new THREE.Mesh(new THREE.CylinderGeometry(.43,.5,3.28,96),new THREE.MeshStandardMaterial({color:0x985b32,roughness:.86}));heart.name="kern";heart.castShadow=true;trunkGroup.add(heart);threeMeshes.kern=heart;
+  // Stirnholz oben und unten mit sichtbaren Jahresringen.
+  const capMat=new THREE.MeshStandardMaterial({map:endTex,roughness:.9});
+  const topCap=new THREE.Mesh(new THREE.CircleGeometry(.94,96),capMat);topCap.rotation.x=-Math.PI/2;topCap.position.y=1.675;trunkGroup.add(topCap);
+  const bottomCap=new THREE.Mesh(new THREE.CircleGeometry(1.08,96),capMat);bottomCap.rotation.x=Math.PI/2;bottomCap.position.y=-1.675;trunkGroup.add(bottomCap);
+  // Wurzelanläufe: breite, organische Übergänge zum Boden.
+  const rootMat=new THREE.MeshStandardMaterial({map:barkTex,roughness:1,bumpMap:barkTex,bumpScale:.1});
+  for(let i=0;i<7;i++){
+   const a=i*Math.PI*2/7+.2,dir=new THREE.Vector3(Math.cos(a),0,Math.sin(a));
+   const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(dir.x*.55,-1.25,dir.z*.55),new THREE.Vector3(dir.x*.82,-1.48,dir.z*.82),new THREE.Vector3(dir.x*1.35,-1.62,dir.z*1.35)]);
+   const root=new THREE.Mesh(new THREE.TubeGeometry(curve,24,.12,12,false),rootMat);root.scale.set(1.2,1.2,.9);root.castShadow=true;trunkGroup.add(root);
+  }
+  // Kleine Astnarben und abgebrochene Aststummel.
+  for(let i=0;i<8;i++){
+   const y=-1.1+i*.29,ang=i*2.4+.7,rad=.96-y*.025;
+   const stub=new THREE.Mesh(new THREE.CylinderGeometry(.055,.105,.36,16),barkMat);
+   stub.position.set(Math.cos(ang)*rad,y,Math.sin(ang)*rad);stub.rotation.z=Math.cos(ang)*.85;stub.rotation.x=Math.sin(ang)*.85;stub.castShadow=true;trunkGroup.add(stub);
+   const scar=new THREE.Mesh(new THREE.CircleGeometry(.075,24),new THREE.MeshStandardMaterial({map:endTex,roughness:1}));
+   scar.position.set(Math.cos(ang)*(rad+.16),y,Math.sin(ang)*(rad+.16));scar.lookAt(Math.cos(ang)*2,y,Math.sin(ang)*2);trunkGroup.add(scar);
+  }
+  // Dezente feine Rindenrippen folgen der unregelmäßigen Stammoberfläche.
+  for(let i=0;i<46;i++){const a=i*Math.PI*2/46;const points=[];for(let j=0;j<=16;j++){const y=-1.58+j*.197;const rr=1.035+Math.sin(a*7)*.025;points.push(new THREE.Vector3(Math.cos(a)*rr,y,Math.sin(a)*rr))}const curve=new THREE.CatmullRomCurve3(points);const rib=new THREE.Mesh(new THREE.TubeGeometry(curve,32,.009,5,false),new THREE.MeshStandardMaterial({color:i%4===0?0x9b704b:0x34251b,roughness:1}));trunkGroup.add(rib)}
+  trunkGroup.position.y=.12;
   const grid=new THREE.GridHelper(8,16,0x34523b,0x203629);grid.position.y=-1.64;threeScene.add(grid);
   const animate=()=>{if(!threeRenderer)return;requestAnimationFrame(animate);threeControls.update();threeRenderer.render(threeScene,threeCamera)};animate();
   if(threeResize)window.removeEventListener("resize",threeResize);threeResize=()=>{if(!threeRenderer)return;const w=host.clientWidth,h=host.clientHeight;threeCamera.aspect=w/h;threeCamera.updateProjectionMatrix();threeRenderer.setSize(w,h)};window.addEventListener("resize",threeResize);
@@ -210,11 +250,15 @@ try{if(document.readyState==="loading")document.addEventListener("DOMContentLoad
   const type=$("planType").value,material=$("planMaterial").value,w=+$("planW").value,d=+$("planD").value,h=+$("planH").value,t=+$("planT").value,back=$("planBack").value==="yes",shelves=+$("planShelves").value,joint=$("planJoint").value,notes=$("planNotes").value.trim();
   if(![w,d,h,t,shelves].every(Number.isFinite)||w<100||d<100||h<50||t<6||t>40||shelves<0||shelves>12||w<=2*t||h<=2*t||d<=t){$("planOutput").textContent="Bitte gültige Maße eingeben. Außenmaße müssen größer als die Materialstärken sein.";return}
   const parts=[],add=(name,count,a,b,remark="")=>parts.push({name,count,a:Math.round(a),b:Math.round(b),remark});
-  if(type==="regal"){add("Seiten",2,h,d);add("Deckel",1,w-2*t,d);add("Boden",1,w-2*t,d);if(shelves)add("Einlegeboden",shelves,w-2*t,d-t);if(back)add("Rückwand (aufgesetzt)",1,w,h,"Dünne Rückwand separat dimensionieren");}
-  else if(type==="box"){add("Längsseiten",2,h,d);add("Stirnseiten",2,h,w-2*t);add("Boden",1,w,d,"Bodenmaß ggf. an Nut/Überstand anpassen");if(back)add("Deckel",1,w,d,"Als separater Deckel");}
-  else {add("Längswände",2,h,d);add("Stirnwände",2,h,w-2*t);add("Boden",1,w-2*t,d-2*t);if(shelves)add("Trennwände",shelves,h-2*t,d-2*t,"Gleichmäßig verteilen; Position vor Zuschnitt festlegen");}
-  const html='<div class="eyebrow">Dein Entwurf · Maße in mm</div><h3>'+({regal:"Regal / Korpus",box:"Holzkiste",drawer:"Schubladeneinsatz"}[type])+'</h3><p><b>Außenmaß:</b> '+w+' × '+d+' × '+h+' mm · <b>Material:</b> '+material+' · <b>Stärke:</b> '+t+' mm</p><div class="tablewrap"><table><thead><tr><th>Bauteil</th><th>Anzahl</th><th>Länge</th><th>Breite</th><th>Hinweis</th></tr></thead><tbody>'+parts.map(p=>'<tr><td>'+p.name+'</td><td>'+p.count+'</td><td>'+p.a+'</td><td>'+p.b+'</td><td>'+p.remark+'</td></tr>').join("")+'</tbody></table></div><h3 style="margin-top:22px">Arbeitsschritte</h3><ol><li>Alle Maße am tatsächlichen Material prüfen und eine maßstäbliche Skizze anfertigen.</li><li>Zuschnittliste übertragen; gleiche Teile gemeinsam zuschneiden.</li><li>Schnittkanten rechtwinklig nacharbeiten und trocken zusammenlegen.</li><li>Verbindungen vorbereiten: '+joint+'.</li><li>Korpus rechtwinklig verleimen bzw. montieren und Diagonalen vergleichen.</li><li>Kanten brechen, schleifen und für den Einsatzort passend behandeln.</li></ol><h3>Sonderwünsche</h3><p>'+ (notes?notes.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])):"Keine zusätzlichen Angaben.")+'</p><div class="notice">Wichtig: Dies ist ein vereinfachter Vorentwurf. Die Stückmaße setzen stumpfe Verbindungen und die oben genannten Grundannahmen voraus. Nuten, Falze, Rückwandstärken, Beschläge, Schubladenführungen, Fugen, Toleranzen und Holzbewegung sind nicht automatisch eingerechnet. Vor dem Sägen prüfen.</div>';
-  $("planOutput").innerHTML=html;
+  if(type==="regal"){add("Seiten",2,h,d);add("Deckel",1,w-2*t,d);add("Boden",1,w-2*t,d);if(shelves)add("Einlegeboden",shelves,w-2*t,d-t);if(back)add("Rückwand (aufgesetzt)",1,w,h,"Dünne Rückwand separat dimensionieren")}
+  else if(type==="box"){add("Längsseiten",2,h,d);add("Stirnseiten",2,h,w-2*t);add("Boden",1,w,d,"Bodenmaß ggf. an Nut/Überstand anpassen");if(back)add("Deckel",1,w,d,"Als separater Deckel")}
+  else{add("Längswände",2,h,d);add("Stirnwände",2,h,w-2*t);add("Boden",1,w-2*t,d-2*t);if(shelves)add("Trennwände",shelves,h-2*t,d-2*t,"Positionen vor dem Zuschnitt festlegen")}
+  const title={regal:"Regal / Korpus",box:"Holzkiste",drawer:"Schubladeneinsatz"}[type];
+  const esc=v=>String(v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="920" viewBox="0 0 1400 920"><defs><pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#dce4dc" stroke-width="1"/></pattern><marker id="arr" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto-start-reverse"><path d="M0 0L8 4L0 8" fill="#42634d"/></marker></defs><rect width="1400" height="920" fill="#fbfcf8"/><rect x="28" y="28" width="1344" height="864" rx="18" fill="url(#grid)" stroke="#b8c8b7" stroke-width="2"/><text x="70" y="90" font-family="Arial" font-size="34" font-weight="bold" fill="#183d2a">'+esc(title.toUpperCase())+'</text><text x="70" y="130" font-family="Arial" font-size="19" fill="#53675a">TECHNISCHE ENTWURFSZEICHNUNG · ALLE MASSE IN mm</text><text x="70" y="180" font-family="Arial" font-size="22" fill="#263d2d">Vorderansicht</text><rect x="100" y="220" width="500" height="470" fill="#e9d4ad" stroke="#553d29" stroke-width="8"/><path d="M100 220H600M100 690H600M100 220V690M600 220V690" stroke="#553d29" stroke-width="8" fill="none"/>'+Array.from({length:Math.max(0,shelves)},(_,i)=>'<path d="M'+(100+t*2)+' '+(220+(i+1)*470/(shelves+1))+'H'+(600-t*2)+'" stroke="#875c35" stroke-width="12"/>').join("")+'<text x="350" y="730" text-anchor="middle" font-family="Arial" font-size="18" fill="#263d2d">Breite: '+w+'</text><path d="M80 220V690M70 220H90M70 690H90" stroke="#42634d" stroke-width="2" marker-start="url(#arr)" marker-end="url(#arr)"/><text x="55" y="460" transform="rotate(-90 55 460)" text-anchor="middle" font-family="Arial" font-size="18" fill="#263d2d">Höhe: '+h+'</text><text x="760" y="180" font-family="Arial" font-size="22" fill="#263d2d">Seitenansicht</text><rect x="760" y="220" width="250" height="470" fill="#dfc49a" stroke="#553d29" stroke-width="8"/><text x="885" y="730" text-anchor="middle" font-family="Arial" font-size="18" fill="#263d2d">Tiefe: '+d+'</text><text x="70" y="800" font-family="Arial" font-size="18" fill="#263d2d">Material: '+esc(material)+' · Stärke: '+t+' · Verbindung: '+esc(joint)+'</text><text x="760" y="800" font-family="Arial" font-size="18" fill="#263d2d">Rückwand: '+(back?"ja":"nein")+' · Böden / Trennungen: '+shelves+'</text><text x="70" y="850" font-family="Arial" font-size="15" fill="#8a4930">Vor dem Zuschnitt prüfen: Maßstab, Materialstärken, Verbindungen, Rückwand und Beschläge.</text></svg>';
+  const image="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
+  $("planOutput").innerHTML='<div class="eyebrow">Dein Bauplan als technische Zeichnung</div><h3>'+esc(title)+'</h3><p><b>Außenmaß:</b> '+w+' × '+d+' × '+h+' mm · <b>Material:</b> '+esc(material)+' · <b>Stärke:</b> '+t+' mm</p><img id="planDrawing" alt="Technische Bauplanzeichnung mit Vorder- und Seitenansicht" style="display:block;width:100%;height:auto;border:1px solid #c5d2c4;border-radius:12px;background:#fff" src="'+image+'"><div class="heroActions"><button type="button" id="downloadPlanImage">Bauplan-Bild herunterladen</button></div><h3>Zuschnittliste</h3><div class="tablewrap"><table><thead><tr><th>Bauteil</th><th>Anzahl</th><th>Länge</th><th>Breite</th><th>Hinweis</th></tr></thead><tbody>'+parts.map(p=>'<tr><td>'+esc(p.name)+'</td><td>'+p.count+'</td><td>'+p.a+'</td><td>'+p.b+'</td><td>'+esc(p.remark)+'</td></tr>').join("")+'</tbody></table></div><h3>Arbeitsschritte</h3><ol><li>Maße am tatsächlichen Material prüfen und trocken anreißen.</li><li>Bauteile zuschneiden und Kanten rechtwinklig nacharbeiten.</li><li>Verbindungen vorbereiten: '+esc(joint)+'.</li><li>Trocken zusammenbauen, rechtwinklig ausrichten und Diagonalen vergleichen.</li><li>Verleimen bzw. montieren, schleifen und Oberfläche passend behandeln.</li></ol><p><b>Sonderwünsche:</b> '+(notes?esc(notes):"Keine zusätzlichen Angaben.")+'</p><div class="notice">Vereinfachter Vorentwurf: Nuten, Falze, Rückwandstärken, Beschläge, Toleranzen und Holzbewegung sind nicht automatisch eingerechnet. Vor dem Sägen fachlich prüfen.</div>';
+  $("downloadPlanImage").addEventListener("click",()=>{const a=document.createElement("a");a.href=image;a.download="baumweb-bauplan.svg";a.click()});
  }
  $("makePlan").addEventListener("click",createPlan);
  $("printPlan").addEventListener("click",()=>{if(!$("planOutput").querySelector("table"))createPlan();window.print()});
