@@ -255,7 +255,73 @@ try{if(document.readyState==="loading")document.addEventListener("DOMContentLoad
   else{add("Längswände",2,h,d);add("Stirnwände",2,h,w-2*t);add("Boden",1,w-2*t,d-2*t);if(shelves)add("Trennwände",shelves,h-2*t,d-2*t,"Positionen vor dem Zuschnitt festlegen")}
   const title={regal:"Regal / Korpus",box:"Holzkiste",drawer:"Schubladeneinsatz"}[type];
   const esc=v=>String(v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="920" viewBox="0 0 1400 920"><defs><pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#dce4dc" stroke-width="1"/></pattern><marker id="arr" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto-start-reverse"><path d="M0 0L8 4L0 8" fill="#42634d"/></marker></defs><rect width="1400" height="920" fill="#fbfcf8"/><rect x="28" y="28" width="1344" height="864" rx="18" fill="url(#grid)" stroke="#b8c8b7" stroke-width="2"/><text x="70" y="90" font-family="Arial" font-size="34" font-weight="bold" fill="#183d2a">'+esc(title.toUpperCase())+'</text><text x="70" y="130" font-family="Arial" font-size="19" fill="#53675a">TECHNISCHE ENTWURFSZEICHNUNG · ALLE MASSE IN mm</text><text x="70" y="180" font-family="Arial" font-size="22" fill="#263d2d">Vorderansicht</text><rect x="100" y="220" width="500" height="470" fill="#e9d4ad" stroke="#553d29" stroke-width="8"/><path d="M100 220H600M100 690H600M100 220V690M600 220V690" stroke="#553d29" stroke-width="8" fill="none"/>'+Array.from({length:Math.max(0,shelves)},(_,i)=>'<path d="M'+(100+t*2)+' '+(220+(i+1)*470/(shelves+1))+'H'+(600-t*2)+'" stroke="#875c35" stroke-width="12"/>').join("")+'<text x="350" y="730" text-anchor="middle" font-family="Arial" font-size="18" fill="#263d2d">Breite: '+w+'</text><path d="M80 220V690M70 220H90M70 690H90" stroke="#42634d" stroke-width="2" marker-start="url(#arr)" marker-end="url(#arr)"/><text x="55" y="460" transform="rotate(-90 55 460)" text-anchor="middle" font-family="Arial" font-size="18" fill="#263d2d">Höhe: '+h+'</text><text x="760" y="180" font-family="Arial" font-size="22" fill="#263d2d">Seitenansicht</text><rect x="760" y="220" width="250" height="470" fill="#dfc49a" stroke="#553d29" stroke-width="8"/><text x="885" y="730" text-anchor="middle" font-family="Arial" font-size="18" fill="#263d2d">Tiefe: '+d+'</text><text x="70" y="800" font-family="Arial" font-size="18" fill="#263d2d">Material: '+esc(material)+' · Stärke: '+t+' · Verbindung: '+esc(joint)+'</text><text x="760" y="800" font-family="Arial" font-size="18" fill="#263d2d">Rückwand: '+(back?"ja":"nein")+' · Böden / Trennungen: '+shelves+'</text><text x="70" y="850" font-family="Arial" font-size="15" fill="#8a4930">Vor dem Zuschnitt prüfen: Maßstab, Materialstärken, Verbindungen, Rückwand und Beschläge.</text></svg>';
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1000" viewBox="0 0 1400 1000">
+ <defs>
+  <pattern id="paper" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M22 0H0V22" fill="none" stroke="#e7ece5" stroke-width="1"/></pattern>
+  <marker id="dim" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto-start-reverse"><path d="M0 0L8 4L0 8" fill="none" stroke="#315b43" stroke-width="1.4"/></marker>
+  <filter id="shadow"><feDropShadow dx="3" dy="5" stdDeviation="5" flood-color="#52634f" flood-opacity=".18"/></filter>
+ </defs>
+ <rect width="1400" height="1000" fill="#fff"/><rect x="24" y="24" width="1352" height="952" rx="8" fill="url(#paper)" stroke="#9eafa0" stroke-width="2"/>
+ <text x="65" y="78" font-family="Arial" font-size="31" font-weight="bold" fill="#1e3d2a">${esc(title.toUpperCase())} · MONTAGEPLAN</text>
+ <text x="66" y="111" font-family="Arial" font-size="17" fill="#637466">ISOMETRISCHE ANSICHT · ALLE MASSE IN mm · SCHEMATISCHE DARSTELLUNG</text>
+ <!-- Hauptansicht: Korpus in räumlicher Schrägprojektion -->
+ <g stroke="#493b2d" stroke-width="5" stroke-linejoin="round" filter="url(#shadow)">
+  <path d="M300 250 L720 340 L930 220 L510 130 Z" fill="#ead7b6"/>
+  <path d="M720 340 L930 220 L930 590 L720 710 Z" fill="#c6a77d"/>
+  <path d="M300 250 L720 340 L720 710 L300 620 Z" fill="#f0dfc2"/>
+  <path d="M300 250 L510 130 L930 220 L720 340 Z" fill="#f5e8d2"/>
+ </g>
+ <!-- zwei Schubladenfronten mit Griffen -->
+ <g stroke="#6b4c32" stroke-width="3" stroke-linejoin="round">
+  <path d="M312 275 L708 360 L708 525 L312 440 Z" fill="#d9bd92"/>
+  <path d="M312 455 L708 540 L708 690 L312 605 Z" fill="#d3b487"/>
+  <path d="M495 326 L535 335" stroke="#5b4632" stroke-width="9" stroke-linecap="round"/>
+  <path d="M495 506 L535 515" stroke="#5b4632" stroke-width="9" stroke-linecap="round"/>
+  <path d="M720 365 L915 255 L915 420 L720 530 Z" fill="#b99568"/>
+  <path d="M720 545 L915 435 L915 575 L720 690 Z" fill="#b99568"/>
+  <path d="M790 445 L830 423 M790 625 L830 603" stroke="#6b4c32" stroke-width="8" stroke-linecap="round"/>
+ </g>
+ <!-- Konstruktionskanten -->
+ <g fill="none" stroke="#594832" stroke-width="3"><path d="M300 250V620M720 340V710M930 220V590M510 130L510 500"/><path d="M300 250L510 130M300 620L720 710M720 340L930 220"/></g>
+ <!-- Maßlinien Hauptansicht -->
+ <g fill="none" stroke="#315b43" stroke-width="2">
+  <path d="M300 210L300 165M720 300L720 255M300 165L720 255" marker-start="url(#dim)" marker-end="url(#dim)"/>
+  <path d="M740 320L780 295M950 200L990 175M780 295L990 175" marker-start="url(#dim)" marker-end="url(#dim)"/>
+  <path d="M250 250L205 240M250 620L205 610M205 240L205 610" marker-start="url(#dim)" marker-end="url(#dim)"/>
+ </g>
+ <g font-family="Arial" font-size="20" font-weight="bold" fill="#315b43">
+  <text x="490" y="183" transform="rotate(12 490 183)" text-anchor="middle">Breite ${w} mm</text>
+  <text x="895" y="225" transform="rotate(-29 895 225)" text-anchor="middle">Tiefe ${d} mm</text>
+  <text x="175" y="440" transform="rotate(-90 175 440)" text-anchor="middle">Höhe ${h} mm</text>
+ </g>
+ <text x="1010" y="300" font-family="Arial" font-size="19" font-weight="bold" fill="#263d2d">VORDER-/SEITENANSICHT</text>
+ <text x="1010" y="335" font-family="Arial" font-size="16" fill="#53675a">• Korpus mit Schubladenfronten</text>
+ <text x="1010" y="365" font-family="Arial" font-size="16" fill="#53675a">• sichtbare Deck- und Seitenfläche</text>
+ <text x="1010" y="395" font-family="Arial" font-size="16" fill="#53675a">• Maßangaben an den Außenkanten</text>
+ <!-- Untere Detailansicht: herausgezogene Schublade -->
+ <path d="M70 750H1330" stroke="#a9b8a8" stroke-width="2"/>
+ <text x="70" y="790" font-family="Arial" font-size="22" font-weight="bold" fill="#1e3d2a">DETAILANSICHT · HERAUSGEZOGENE SCHUBLADE</text>
+ <g stroke="#59432e" stroke-width="4" stroke-linejoin="round">
+  <path d="M330 850 L650 915 L810 825 L490 760 Z" fill="#e9d4af"/>
+  <path d="M330 850 L650 915 L650 950 L330 885 Z" fill="#c9a477"/>
+  <path d="M650 915 L810 825 L810 860 L650 950 Z" fill="#b99163"/>
+  <path d="M330 850 L490 760 L490 795 L330 885 Z" fill="#d7bb91"/>
+  <path d="M365 840 L490 785 L770 842 L645 898" fill="none" stroke="#86613c" stroke-width="3"/>
+  <path d="M390 825L390 855M770 842L770 872" stroke="#86613c" stroke-width="3"/>
+ </g>
+ <g fill="none" stroke="#315b43" stroke-width="2">
+  <path d="M330 825L330 800M650 890L650 865M330 800L650 865" marker-start="url(#dim)" marker-end="url(#dim)"/>
+  <path d="M820 815L850 798M660 905L690 888M850 798L690 888" marker-start="url(#dim)" marker-end="url(#dim)"/>
+ </g>
+ <g font-family="Arial" font-size="17" font-weight="bold" fill="#315b43">
+  <text x="490" y="812" text-anchor="middle">Schubladenbreite</text>
+  <text x="770" y="800" text-anchor="middle">Schubladentiefe</text>
+ </g>
+ <text x="930" y="850" font-family="Arial" font-size="17" fill="#53675a">Material: ${esc(material)}</text>
+ <text x="930" y="880" font-family="Arial" font-size="17" fill="#53675a">Plattenstärke: ${t} mm</text>
+ <text x="930" y="910" font-family="Arial" font-size="17" fill="#53675a">Verbindung: ${esc(joint)}</text>
+ <text x="65" y="955" font-family="Arial" font-size="14" fill="#8a4930">Schematischer Entwurf – vor Fertigung Innenmaße, Führungen, Frontüberstände, Beschläge und Toleranzen prüfen.</text>
+</svg>`;
   const image="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
   $("planOutput").innerHTML='<div class="eyebrow">Dein Bauplan als technische Zeichnung</div><h3>'+esc(title)+'</h3><p><b>Außenmaß:</b> '+w+' × '+d+' × '+h+' mm · <b>Material:</b> '+esc(material)+' · <b>Stärke:</b> '+t+' mm</p><img id="planDrawing" alt="Technische Bauplanzeichnung mit Vorder- und Seitenansicht" style="display:block;width:100%;height:auto;border:1px solid #c5d2c4;border-radius:12px;background:#fff" src="'+image+'"><div class="heroActions"><button type="button" id="downloadPlanImage">Bauplan-Bild herunterladen</button></div><h3>Zuschnittliste</h3><div class="tablewrap"><table><thead><tr><th>Bauteil</th><th>Anzahl</th><th>Länge</th><th>Breite</th><th>Hinweis</th></tr></thead><tbody>'+parts.map(p=>'<tr><td>'+esc(p.name)+'</td><td>'+p.count+'</td><td>'+p.a+'</td><td>'+p.b+'</td><td>'+esc(p.remark)+'</td></tr>').join("")+'</tbody></table></div><h3>Arbeitsschritte</h3><ol><li>Maße am tatsächlichen Material prüfen und trocken anreißen.</li><li>Bauteile zuschneiden und Kanten rechtwinklig nacharbeiten.</li><li>Verbindungen vorbereiten: '+esc(joint)+'.</li><li>Trocken zusammenbauen, rechtwinklig ausrichten und Diagonalen vergleichen.</li><li>Verleimen bzw. montieren, schleifen und Oberfläche passend behandeln.</li></ol><p><b>Sonderwünsche:</b> '+(notes?esc(notes):"Keine zusätzlichen Angaben.")+'</p><div class="notice">Vereinfachter Vorentwurf: Nuten, Falze, Rückwandstärken, Beschläge, Toleranzen und Holzbewegung sind nicht automatisch eingerechnet. Vor dem Sägen fachlich prüfen.</div>';
   $("downloadPlanImage").addEventListener("click",()=>{const a=document.createElement("a");a.href=image;a.download="baumweb-bauplan.svg";a.click()});
